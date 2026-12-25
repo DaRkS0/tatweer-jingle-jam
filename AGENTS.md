@@ -32,9 +32,9 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - Saved admin settings override new DEFAULTS on a device: use Admin → Restore defaults → Save after retuning defaults.
 
 ## Windows app (Tauri 2)
-- `src-tauri/`: full screen, no window frame, sound without a first click, WebView2 bundled in the installer so it installs offline. Close with Alt+F4.
-- `.github/workflows/windows.yml` builds on every push to `master` (not for .md-only changes) or by hand from the Actions tab. Caches: compiled Rust crates (`rust-cache`), pnpm store, NSIS + WebView2 downloads. Keep `src-tauri/Cargo.lock` committed: changing it rebuilds the crates.
-- The installer is the run's artifact, `jingle-jam-windows`. Optional repository secret `ADMIN_PASSWORD` sets the admin PIN; without it the default is used.
+- `src-tauri/`: full screen, no window frame, sound without a first click, WebView2 is not bundled: Windows 11 and updated Windows 10 already have it, and the installer downloads it only if it is missing. Close with Alt+F4.
+- `.github/workflows/windows.yml` builds on every push to `master` (not for .md-only changes) or by hand from the Actions tab. Caches: compiled Rust crates (`rust-cache`), pnpm store, NSIS + WiX downloads. Keep `src-tauri/Cargo.lock` committed: changing it rebuilds the crates.
+- The installers (`.exe` per user, `.msi` for all users; use one, not both) are in the run's artifact, `jingle-jam-windows`. Optional repository secret `ADMIN_PASSWORD` sets the admin PIN; without it the default is used.
 - On a Windows PC: `npm run app`.
 
 ## Env / secrets

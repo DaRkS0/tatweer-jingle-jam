@@ -32,11 +32,11 @@ jobs:
       - run: npm test
       - run: npm run check
 
-      # Compiled Rust dependencies: the slow part of a Tauri build. Saved even if a later step fails.
+      # Compiled Rust dependencies: the slow part of a Tauri build. Only saved after a good build, so a failed run never leaves an empty cache behind.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          cache-on-failure: true
+          prefix-key: v2-rust
       # NSIS and the WebView2 offline installer that Tauri downloads
       - uses: actions/cache@v4
         with:
@@ -48,7 +48,7 @@ jobs:
         if: ${{ env.PIN != '' }}
         shell: bash
         run: echo "PUBLIC_ADMIN_PASSWORD=$PIN" > .env
-      - run: npx tauri build --bundles nsis
+      - run: pnpm run app
       - uses: actions/upload-artifact@v4
         with:
           name: jingle-jam-windows

@@ -12,15 +12,16 @@
 		['Game timer (s)', 'timerSec', 10, 300, 1],
 		['Perfect window (± ms)', 'perfectMs', 10, 200, 1],
 		['Good window (± ms)', 'goodMs', 20, 300, 1],
-		['Fall speed (px/s)', 'speed', 300, 2000, 10],
+		['Fall speed (px/s)', 'speed', 300, 1400, 10],
 		['Input offset (ms, + if hits feel late)', 'offsetMs', -200, 200, 1],
 		['Idle → attract (s)', 'idleSec', 5, 300, 1],
+		['How-to screen (s, 0 = skip)', 'howSec', 0, 60, 1],
 		['Thank-you screen (s)', 'thanksSec', 3, 60, 1]
 	];
 
 	function submit() { if (pw === PUBLIC_ADMIN_PASSWORD) ok = true; else { bad = true; pw = ''; } }
 	function close() {
-		for (const [, k, min, max] of FIELDS) cfg[k] = Math.min(max, Math.max(min, +cfg[k] || DEFAULTS[k]));
+		for (const [, k, min, max] of FIELDS) cfg[k] = Math.min(max, Math.max(min, Number.isFinite(+cfg[k]) && cfg[k] !== null && cfg[k] !== '' ? +cfg[k] : DEFAULTS[k]));
 		if (cfg.goodMs < cfg.perfectMs) cfg.goodMs = cfg.perfectMs;
 		saveConfig($state.snapshot(cfg)); onclose();
 	}
@@ -71,6 +72,7 @@
 			{#each FIELDS as [label, k, min, max, step]}
 				<label class="fr"><span>{label}</span><input type="number" {min} {max} {step} bind:value={cfg[k]} aria-label={label} /></label>
 			{/each}
+			<label class="fr"><span>Show "score to beat" on the start screen (kept until the app restarts)</span><input type="checkbox" bind:checked={cfg.best} style="width:44px;height:44px" /></label>
 			<label class="fr"><span>Volume {Math.round(cfg.volume * 100)}%</span>
 				<input type="range" min="0" max="1" step="0.05" bind:value={cfg.volume} oninput={() => audio.setVolume(cfg.volume)} aria-label="Volume" />
 				<button class="btn g" onclick={testSound}>Test</button></label>

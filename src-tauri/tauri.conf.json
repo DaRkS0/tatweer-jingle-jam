@@ -1,0 +1,51 @@
+{
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+	"productName": "Jingle Jam",
+	"version": "1.0.0",
+	"identifier": "com.tatweermisr.jinglejam",
+	"build": {
+		"frontendDist": "../build",
+		"beforeBuildCommand": "npm run build",
+		"beforeDevCommand": "npm run dev",
+		"devUrl": "http://localhost:5173"
+	},
+	"app": {
+		"windows": [
+			{
+				"title": "Jingle Jam",
+				"width": 1920,
+				"height": 1080,
+				"fullscreen": true,
+				"decorations": false,
+				"resizable": true,
+				"backgroundColor": "#570F16",
+				"dragDropEnabled": false,
+				"zoomHotkeysEnabled": false,
+				"additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --disable-pinch --overscroll-history-navigation=0"
+			}
+		],
+		"security": {
+			"csp": null
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": [
+			"nsis"
+		],
+		"icon": [
+			"icons/32x32.png",
+			"icons/128x128.png",
+			"icons/128x128@2x.png",
+			"icons/icon.ico"
+		],
+		"windows": {
+			"webviewInstallMode": {
+				"type": "offlineInstaller"
+			},
+			"nsis": {
+				"installMode": "currentUser"
+			}
+		}
+	}
+}

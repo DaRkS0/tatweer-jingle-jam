@@ -1,6 +1,6 @@
 # Jingle Jam (Tatweer Misr Christmas 2026) — agent notes
 
-4-lane Piano-Tiles-style rhythm game: snowflakes fall, press the lane button on the hit line, each hit plays the next Jingle Bells note over a synth backing. Portrait 1080x1920 (stage scales to fit). Offline, no backend, no Firebase.
+4-lane rhythm game: snowflakes fall, press the lane button on the ring, each hit plays the next Jingle Bells note while a synth band builds behind it. **Landscape 1920x1080** (stage scales to fit). Offline, no backend, no Firebase.
 
 ## Stack
 SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`, `prerender=true`). No `svelte.config.js` (config in `vite.config.ts`). Relative imports, no `$lib`.
@@ -11,12 +11,18 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - `npm test` (node --test, pure rules in `src/lib/logic.js`) · `npm run check` (svelte-check, 0/0)
 
 ## Structure
-- `src/lib/logic.js` — song (public-domain Jingle Bells, Pierpont 1857, as note/beat text), chords, lane mapping (melody contour), chart, judge/expire, scoring, DEFAULTS. All pure + tested in `tests/logic.test.js`.
-- `src/lib/audio.js` — AudioContext = game clock; `bell()` melody note on hit, look-ahead `schedule()` for bass/pad/sleigh-bell backing. Synthesised (shortcut; swap for samples if rejected).
+- `src/lib/logic.js` — song (public-domain Jingle Bells, Pierpont 1857, as note/beat text), chords, lanes (melody contour), chart (gold flakes on long notes, answer notes in 4-beat gaps, two-button notes in the chorus, loops for timers over 60 s), judge/expire, scoring, rush meter, band level, rating, DEFAULTS. Pure + tested in `tests/logic.test.js`.
+- `src/lib/audio.js` — game clock (AudioContext, smoothed; falls back to the page clock and silence if there is no audio device), melody bells, backing band in 4 layers, effects. All synthesised.
+- `src/lib/stage.js` — canvas: lanes, flakes, rings, particles, snow. Geometry in `GAME` / `DEMO`, colours in `C`. The emblem in a flake never rotates (brand rule), only the arms do.
 - `src/lib/store.js` — localStorage: `jj.config` (admin settings), `jj.plays` (play count).
-- `src/lib/Admin.svelte` — password gate, key mapping ("press to map", live lane tester), timer, windows, speed, offset, idle, thank-you seconds, volume, play count.
-- `src/routes/+page.svelte` — screens attract → count → game → thanks, input, game loop.
-- **Skin:** layout + colours follow `../design/DESIGN.md` (playfield 90/340 900x1220, hit line y 1420, lane buttons y 1640); colours in `:root` at the top of `src/app.css`; images in `static/skin/` (`logo.svg`, `flake-0..3.svg`, `icon-0..3.svg`, from Designer's `../design/assets` + `../../shared-assets`). Reskin = swap those files/vars, no code change. Font Outfit in `static/fonts/`.
+- `src/lib/Admin.svelte` — password gate, key mapping, all settings.
+- `src/routes/+page.svelte` — attract → how (try all four buttons, or `howSec`) → count → game → thanks. QA hook: `window.__jj()`.
+- **Skin (approved design v3):** colours in `:root` in `src/app.css` and `C` in `stage.js`; images in `static/skin/`, cut from the event print files. Font Montserrat stands in for Fieldwork (see top of `app.css`).
+
+## Game rules
+- Perfect ±55 ms 100, Good ±130 ms 50, up to x2 at 50 combo. Gold flake x3. Rush meter full = 8 s Jingle Rush, everything x2.
+- Band: combo 8 adds drums, 20 adds glockenspiel, rush adds strings. A miss drops back to bass and sleigh bells.
+- Stars: 85 % accuracy = 3, 55 % = 2. "Score to beat" is an admin option, off by default, memory only.
 
 ## Conventions
 - Keys use `KeyboardEvent.code` (layout independent, works with Arabic layout active). Default D F J K. PageDown/Escape can't be mapped.
@@ -24,6 +30,12 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - Hit timing: song time from `ctx.currentTime`, corrected by `e.timeStamp` queue delay and admin `offsetMs`.
 - Idle (no key for `idleSec`, default 20) during play → attract. Thank-you returns after `thanksSec` (any key after 3 s).
 - Saved admin settings override new DEFAULTS on a device: use Admin → Restore defaults → Save after retuning defaults.
+
+## Windows app (Tauri 2)
+- `src-tauri/`: full screen, no window frame, sound without a first click, WebView2 bundled in the installer so it installs offline. Close with Alt+F4.
+- `.github/workflows/windows.yml` builds on every push to `master` (not for .md-only changes) or by hand from the Actions tab. Caches: compiled Rust crates (`rust-cache`), pnpm store, NSIS + WebView2 downloads. Keep `src-tauri/Cargo.lock` committed: changing it rebuilds the crates.
+- The installer is the run's artifact, `jingle-jam-windows`. Optional repository secret `ADMIN_PASSWORD` sets the admin PIN; without it the default is used.
+- On a Windows PC: `npm run app`.
 
 ## Env / secrets
 `.env` (gitignored) → `PUBLIC_ADMIN_PASSWORD` (default 2013), declared in `src/env.ts`. Static build inlines it in the JS (accepted for an offline kiosk).

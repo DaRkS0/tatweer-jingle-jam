@@ -1,0 +1,16 @@
+[package]
+name = "jingle-jam"
+version = "1.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+
+# Small and quick to build: no LTO, so cached dependencies are reused as they are.
+[profile.release]
+opt-level = "s"
+strip = true
+panic = "abort"

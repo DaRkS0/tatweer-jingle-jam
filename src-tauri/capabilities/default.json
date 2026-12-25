@@ -1,0 +1,8 @@
+{
+	"identifier": "default",
+	"description": "The game needs no native permissions",
+	"windows": [
+		"main"
+	],
+	"permissions": []
+}

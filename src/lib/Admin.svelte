@@ -39,7 +39,7 @@
 	const onkeyup = (e) => { const lane = cfg.keys.indexOf(e.code); if (lane >= 0) held[lane] = false; };
 	function wipe() { if (!wipeAsk) { wipeAsk = true; setTimeout(() => (wipeAsk = false), 5000); return; } wipePlays(); count = plays(); wipeAsk = false; }
 	const reset = () => { Object.assign(cfg, structuredClone(DEFAULTS)); audio.setVolume(cfg.volume); };
-	async function testSound() { await audio.init(cfg.volume).catch(() => {}); audio.bell('G4'); }
+	async function testSound() { await audio.init(cfg.volume).catch(() => {}); audio.chime(); }
 </script>
 
 <svelte:window onkeydown={onkey} {onkeyup} />

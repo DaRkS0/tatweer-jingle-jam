@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SONG, CHORDS, lanes, chart, songLength, judge, expired, applyGrade, newStats, points, freq, laneOf, keyLabel, rating, bandLevel, DEFAULTS, BPM, LEAD } from '../src/lib/logic.js';
+import { SONG, CHORDS, lanes, chart, songLength, judge, expired, applyGrade, newStats, points, freq, laneOf, keyLabel, rating, DEFAULTS, BPM, LEAD, INTRO_BEATS } from '../src/lib/logic.js';
 
 const W = { perfectMs: 45, goodMs: 100 }; // fixed windows, so retuning DEFAULTS doesn't break these
 
@@ -10,6 +10,7 @@ test('song: 32 bars of 4/4, one chord per bar', () => {
 	assert.equal(CHORDS.length, 32);
 	assert.equal(Math.round(freq('A4')), 440);
 	assert.ok(chart().at(-1).t + LEAD < DEFAULTS.timerSec, 'last note lands before the default timer ends');
+	assert.ok((INTRO_BEATS * 60) / BPM <= LEAD, 'the recorded intro fits in the lead-in');
 });
 
 test('lanes stay in 0..3 and repeated notes alternate', () => {
@@ -65,16 +66,14 @@ test('chart: gold and two-button notes; pairs share a time and never a lane; lon
 	assert.ok(chart(SONG, BPM, 120).at(-1).t > 110);
 });
 
-test('rush meter fills with hits, drops on a miss, doubles points; band grows with combo', () => {
+test('rush meter fills with hits, drops on a miss, doubles points', () => {
 	let s = newStats();
 	for (let i = 0; i < 20; i++) s = applyGrade(s, 'perfect');
 	assert.equal(s.fill, 1);
-	assert.equal(bandLevel(s), 2);
 	const before = s.score; s = applyGrade({ ...s, rush: true }, 'perfect', true);
 	assert.equal(s.score - before, points('perfect', 21) * 6);
-	assert.equal(bandLevel(s), 3);
 	s = applyGrade({ ...s, rush: false }, 'miss');
-	assert.ok(s.fill < 1 && s.combo === 0 && bandLevel(s) === 0);
+	assert.ok(s.fill < 1 && s.combo === 0);
 });
 
 test('rating', () => {

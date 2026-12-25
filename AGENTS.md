@@ -1,6 +1,6 @@
 # Jingle Jam (Tatweer Misr Christmas 2026) — agent notes
 
-4-lane rhythm game: snowflakes fall, press the lane button on the ring, each hit plays the next Jingle Bells note while a synth band builds behind it. **Landscape 1920x1080** (stage scales to fit). Offline, no backend, no Firebase.
+4-lane rhythm game: snowflakes fall, press the lane button on the ring, in time with a full recording of Jingle Bells. The song always plays by itself; buttons only score. **Landscape 1920x1080** (stage scales to fit). Offline, no backend, no Firebase.
 
 ## Stack
 SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`, `prerender=true`). No `svelte.config.js` (config in `vite.config.ts`). Relative imports, no `$lib`.
@@ -11,8 +11,9 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - `npm test` (node --test, pure rules in `src/lib/logic.js`) · `npm run check` (svelte-check, 0/0)
 
 ## Structure
-- `src/lib/logic.js` — song (public-domain Jingle Bells, Pierpont 1857, as note/beat text), chords, lanes (melody contour), chart (gold flakes on long notes, answer notes in 4-beat gaps, two-button notes in the chorus, loops for timers over 60 s), judge/expire, scoring, rush meter, band level, rating, DEFAULTS. Pure + tested in `tests/logic.test.js`.
-- `src/lib/audio.js` — game clock (AudioContext, smoothed; falls back to the page clock and silence if there is no audio device), melody bells, backing band in 4 layers, effects. All synthesised.
+- `src/lib/logic.js` — song (public-domain Jingle Bells, Pierpont 1857, as note/beat text), chords, lanes (melody contour), chart (gold flakes on long notes, answer notes in 4-beat gaps, two-button notes in the chorus, loops for timers over 60 s), judge/expire, scoring, rush meter, rating, DEFAULTS. Pure + tested in `tests/logic.test.js`.
+- `src/lib/audio.js` — plays the recording; its clock (smoothed, corrected for speaker delay) is the game clock. Falls back to the page clock and silence if there is no audio device. Presses must never make or change sound during a game.
+- `tools/make-song.py` — renders `static/audio/jingle-bells.mp3` from the same notes as the chart. Re-run it after changing SONG, CHORDS, BPM or INTRO_BEATS. Tune public domain, instrument samples FluidR3 (MIT).
 - `src/lib/stage.js` — canvas: lanes, flakes, rings, particles, snow. Geometry in `GAME` / `DEMO`, colours in `C`. The emblem in a flake never rotates (brand rule), only the arms do.
 - `src/lib/store.js` — localStorage: `jj.config` (admin settings), `jj.plays` (play count).
 - `src/lib/Admin.svelte` — password gate, key mapping, all settings.
@@ -21,7 +22,6 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 
 ## Game rules
 - Perfect ±55 ms 100, Good ±130 ms 50, up to x2 at 50 combo. Gold flake x3. Rush meter full = 8 s Jingle Rush, everything x2.
-- Band: combo 8 adds drums, 20 adds glockenspiel, rush adds strings. A miss drops back to bass and sleigh bells.
 - Stars: 85 % accuracy = 3, 55 % = 2. "Score to beat" is an admin option, off by default, memory only.
 
 ## Conventions

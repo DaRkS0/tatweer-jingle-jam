@@ -10,6 +10,7 @@ export const CHORDS = 'G G G C C D D G G G G C C D D G  G G G G C G A D G G G G 
 export const TRIADS = { G: ['G3', 'B3', 'D4'], C: ['C3', 'E3', 'G3'], D: ['D3', 'F#3', 'A3'], A: ['A2', 'C#3', 'E3'] };
 export const BPM = 132;
 export const LEAD = 2; // seconds of fall-in before the first note
+export const INTRO_BEATS = 4; // beats of intro in the recorded song before beat 0 (must fit inside LEAD)
 
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export function midi(name) {
@@ -119,8 +120,6 @@ export function applyGrade(s, grade, gold = false) {
 	const combo = s.combo + 1;
 	return { ...s, [grade]: s[grade] + 1, combo, maxCombo: Math.max(s.maxCombo, combo), gold: s.gold + (gold ? 1 : 0), fill, score: s.score + points(grade, combo, gold, s.rush) };
 }
-// How much of the band is playing: 0 bass + bells, 1 drums, 2 glockenspiel, 3 everything (rush).
-export const bandLevel = (s) => (s.rush ? 3 : s.combo >= 20 ? 2 : s.combo >= 8 ? 1 : 0);
 
 export function rating(s) {
 	const all = s.perfect + s.good + s.miss, acc = all ? (s.perfect + s.good * 0.7) / all : 0;

@@ -1,14 +1,13 @@
 <script>
 	import { onMount } from 'svelte';
 	import Admin from '../lib/Admin.svelte';
-	import { chart, expired, judge, applyGrade, bandLevel, newStats, rating, laneOf, songLength, SONG, BPM, LEAD, RUSH_SEC } from '../lib/logic.js';
+	import { chart, expired, judge, applyGrade, newStats, rating, laneOf, songLength, SONG, BPM, LEAD, INTRO_BEATS, RUSH_SEC } from '../lib/logic.js';
 	import { loadConfig, addPlay } from '../lib/store.js';
 	import * as audio from '../lib/audio.js';
 	import { W, H, C, GAME, DEMO, laneX, loadStage, drawSnow, drawField, drawFx, hitFx, burst, confetti, clearFx } from '../lib/stage.js';
 
-	const BEATS = SONG.at(-1).beat + SONG.at(-1).beats;
 	const MODS = ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock'];
-	const STEPS = [['Snowflakes fall', 'down four strings'], ['Hit the matching button', 'when a flake reaches its ring'], ['Keep the combo going', 'and play the whole tune']];
+	const STEPS = [['Snowflakes fall', 'down four strings'], ['Hit the matching button', 'when a flake reaches its ring'], ['Keep the combo going', 'until the song ends']];
 	const fmt = (n) => Math.round(n).toLocaleString('en-US');
 	const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
@@ -21,9 +20,9 @@
 	let canvas, notes = [], timers = [], lastInput = 0, thanksAt = 0, howAt = 0, rushEnd = 0, hold, now = 0, demoT = 0, songEnd = 0, shake = 0;
 	const result = $derived(rating(stats));
 
-	const clear = () => { timers.forEach((x) => { clearTimeout(x); clearInterval(x); }); timers = []; audio.stop(); };
+	const clear = () => { timers.forEach((x) => { clearTimeout(x); clearInterval(x); }); timers = []; };
 	const every = (fn, ms) => timers.push(setInterval(fn, ms));
-	function goAttract() { clear(); clearFx(); pressed = [false, false, false, false]; scr = 'attract'; }
+	function goAttract() { clear(); audio.stop(); clearFx(); pressed = [false, false, false, false]; scr = 'attract'; }
 
 	async function begin() {
 		await audio.init(cfg.volume);
@@ -35,16 +34,17 @@
 
 	function countdown() {
 		clear(); clearFx(); scr = 'count'; n = 3; stats = newStats(); notes = []; audio.tick();
-		every(() => { if (--n <= 0) { audio.tick(true); play(); } else audio.tick(); }, 900);
+		every(() => { if (--n <= 0) play(); else audio.tick(); }, 900);
 	}
 	function play() {
 		clear(); notes = chart(SONG, BPM, cfg.timerSec); songEnd = notes.at(-1).t + 2.5; scr = 'game'; left = cfg.timerSec; rushEnd = 0; banner = { text: '', sub: '', id: 0 };
-		lastInput = performance.now(); addPlay(); audio.start(LEAD);
+		lastInput = performance.now(); addPlay(); audio.start({ lead: LEAD, intro: (INTRO_BEATS * 60) / BPM, length: songLength(), until: cfg.timerSec - LEAD });
 	}
 	function end() {
 		clear(); scr = 'thanks'; thanksAt = performance.now(); shownScore = 0; clearFx();
 		newBest = cfg.best && stats.score > best; best = Math.max(best, stats.score);
-		audio.fanfare(); if (result.stars > 1) confetti();
+		audio.stop(1.5); // the last chord rings out under the score
+		if (result.stars > 1) confetti();
 	}
 
 	function say(text, sub = '') { banner = { text, sub, id: banner.id + 1 }; }
@@ -52,14 +52,13 @@
 		const was = stats;
 		stats = applyGrade(stats, g, gold);
 		hitFx(GAME, lane, g, gold);
-		if (g === 'miss') { if (was.combo >= 10) { audio.miss(); shake = 1; } }
+		if (g === 'miss') { if (was.combo >= 10) shake = 1; }
 		else if ([10, 25, 50, 75, 100, 150].includes(stats.combo)) say(`${stats.combo} combo`, 'Keep it going');
 		if (stats.fill >= 1 && !stats.rush) {
 			stats = { ...stats, rush: true, rushes: stats.rushes + 1 }; rushEnd = now + RUSH_SEC;
-			say('Jingle rush', 'Double points'); audio.rush();
+			say('Jingle rush', 'Double points');
 			for (let i = 0; i < 4; i++) burst(laneX(GAME, i), GAME.hy, { gold: true, n: 26, power: 1.6 });
 		}
-		audio.setLevel(bandLevel(stats));
 	}
 	function hit(lane, e) {
 		// event time, not handler time: subtract how long the event waited in the queue
@@ -67,7 +66,6 @@
 		const r = judge(notes, lane, t, cfg);
 		if (!r) return;
 		const x = notes[r.i]; x.hit = r.grade;
-		audio.bell(x.note, r.grade === 'perfect' ? 1 : 0.8, x.gold);
 		grade(lane, r.grade, x.gold);
 	}
 
@@ -76,9 +74,8 @@
 		c.setTransform(1, 0, 0, 1, 0, 0);
 		if (scr === 'game') {
 			now = audio.songTime(); left = Math.max(0, cfg.timerSec - (now + LEAD));
-			audio.schedule(BPM, BEATS);
 			for (const i of expired(notes, now, cfg)) { notes[i].hit = 'miss'; grade(notes[i].lane, 'miss', false); }
-			if (stats.rush && now > rushEnd) { stats = { ...stats, rush: false, fill: 0 }; audio.setLevel(bandLevel(stats)); }
+			if (stats.rush && now > rushEnd) { stats = { ...stats, rush: false, fill: 0 }; }
 			if (left <= 0 || now > songEnd) end();
 			else if (p - lastInput > cfg.idleSec * 1000) goAttract(); // walked away mid-song
 		}
@@ -116,7 +113,7 @@
 		if (scr === 'attract') begin();
 		else if (scr === 'how' && performance.now() - howAt > 400) {
 			if (lane < 0) return countdown();
-			audio.bell(['G4', 'B4', 'D5', 'G5'][lane]); burst(laneX(DEMO, lane), DEMO.hy, { n: 14 });
+			audio.click(); burst(laneX(DEMO, lane), DEMO.hy, { n: 14 });
 			tried[lane] = true;
 			if (tried.every(Boolean)) timers.push(setTimeout(() => scr === 'how' && countdown(), 450));
 		} else if (scr === 'game' && lane >= 0) hit(lane, e);
@@ -146,9 +143,9 @@
 		const c = canvas.getContext('2d', { alpha: false });
 		let raf = 0, prev = performance.now();
 		const loop = (p) => { const dt = Math.min(0.05, Math.max(0, (p - prev) / 1000)); prev = p; if (!admin) frame(c, dt); raf = requestAnimationFrame(loop); };
-		loadStage(); document.fonts.load('900 46px Montserrat'); raf = requestAnimationFrame(loop);
+		audio.load(); loadStage(); document.fonts.load('900 46px Montserrat'); raf = requestAnimationFrame(loop);
 		// QA hook
-		window.__jj = () => ({ scr, now: audio.songTime(), left, stats, notes, best });
+		window.__jj = () => ({ scr, now: audio.songTime(), left, stats, notes, best, music: audio.playing() });
 		return () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); clear(); };
 	});
 </script>

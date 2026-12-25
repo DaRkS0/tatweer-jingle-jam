@@ -25,6 +25,7 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - Stars: 85 % accuracy = 3, 55 % = 2. "Score to beat" is an admin option, off by default, memory only.
 
 ## Conventions
+- Touch or mouse works too: tapping a lane is the same as pressing its button (`press()` handles both).
 - Keys use `KeyboardEvent.code` (layout independent, works with Arabic layout active). Default D F J K. PageDown/Escape can't be mapped.
 - Admin: **PageDown**, backups Ctrl+Shift+A and 3 s long-press top-left corner. Esc = save & close.
 - Hit timing: song time from `ctx.currentTime`, corrected by `e.timeStamp` queue delay and admin `offsetMs`.

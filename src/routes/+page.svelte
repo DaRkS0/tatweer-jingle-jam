@@ -107,8 +107,11 @@
 		if (MODS.includes(e.code)) return;
 		e.preventDefault();
 		if (e.repeat) return;
+		press(laneOf(e.code, cfg.keys), e);
+	}
+	// one button press, from the USB buttons, a keyboard or a touch on a lane
+	function press(lane, e) {
 		lastInput = performance.now();
-		const lane = laneOf(e.code, cfg.keys);
 		if (lane >= 0) pressed[lane] = true;
 		if (scr === 'attract') begin();
 		else if (scr === 'how' && performance.now() - howAt > 400) {
@@ -120,6 +123,19 @@
 		else if (scr === 'thanks' && performance.now() - thanksAt > 3000) goAttract();
 	}
 	function onkeyup(e) { const lane = laneOf(e.code, cfg.keys); if (lane >= 0) pressed[lane] = false; }
+	// touch or mouse: each lane is a button (for testing on a phone or a touch screen)
+	const touches = new Map();
+	function ontouch(e) {
+		if (admin || e.target.closest('.corner')) return;
+		const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / scale, f = scr === 'how' ? DEMO : GAME;
+		const lane = x >= f.x && x < f.x + f.w ? Math.floor((x - f.x) / (f.w / 4)) : -1;
+		if (lane >= 0) touches.set(e.pointerId, lane);
+		press(lane, e);
+	}
+	function onlift(e) {
+		if (scr !== 'game' && !admin) audio.init(cfg.volume); // iPhones only unlock sound when the finger lifts
+		if (touches.has(e.pointerId)) { pressed[touches.get(e.pointerId)] = false; touches.delete(e.pointerId); }
+	}
 	// backup admin entry: 3 s long-press on the top-left corner
 	const holdStart = () => { clearTimeout(hold); hold = setTimeout(openAdmin, 3000); };
 	const holdEnd = () => clearTimeout(hold);
@@ -137,13 +153,14 @@
 	});
 </script>
 
-<svelte:window onkeydown={onkey} {onkeyup} onblur={() => (pressed = [false, false, false, false])} />
+<svelte:window onkeydown={onkey} {onkeyup} onpointerup={onlift} onpointercancel={onlift} onblur={() => (pressed = [false, false, false, false])} />
 
 {#snippet star(x, y, s, d = 0)}<svg class="star" viewBox="-50 -50 100 100" style="left:{x - s / 2}px;top:{y - s / 2}px;width:{s}px;animation-delay:{d}s"><path d="M0-50Q5-5 50 0 5 5 0 50-5 5-50 0-5-5 0-50Z" /></svg>{/snippet}
 {#snippet pic(name, x, y, w, cls = '')}<img src="/skin/{name}.webp" alt="" class={['abs', cls]} style="left:{x}px;top:{y}px;width:{w}px" />{/snippet}
 {#snippet logo(y, w)}<img src="/skin/logo.svg" alt="Tatweer Misr" class="abs" style="left:{960 - w / 2}px;top:{y}px;width:{w}px" />{/snippet}
 
-<div id="stage" style="transform:translate(-50%,-50%) scale({scale})" data-screen={admin ? 'admin' : scr}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div id="stage" onpointerdown={ontouch} style="transform:translate(-50%,-50%) scale({scale})" data-screen={admin ? 'admin' : scr}>
 	<canvas bind:this={canvas} width={W} height={H} class="abs" style="left:0;top:0"></canvas>
 	{#if scr === 'attract'}
 		<div class="frame"><i class="h t"></i><i class="h b"></i><i class="v l"></i><i class="v r"></i>

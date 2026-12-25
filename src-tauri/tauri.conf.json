@@ -44,7 +44,8 @@
 				"type": "offlineInstaller"
 			},
 			"nsis": {
-				"installMode": "currentUser"
+				"installMode": "currentUser",
+				"compression": "none"
 			}
 		}
 	}

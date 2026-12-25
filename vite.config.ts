@@ -4,5 +4,5 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit({ compilerOptions: { runes: true }, adapter: adapter() })]
+	plugins: [tailwindcss(), sveltekit({ compilerOptions: { runes: true }, adapter: adapter(), serviceWorker: { register: false } })]
 });

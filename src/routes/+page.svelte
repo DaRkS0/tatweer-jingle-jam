@@ -4,6 +4,7 @@
 	import { chart, expired, judge, applyGrade, newStats, rating, laneOf, songLength, SONG, BPM, LEAD, INTRO_BEATS, RUSH_SEC } from '../lib/logic.js';
 	import { loadConfig, addPlay } from '../lib/store.js';
 	import * as audio from '../lib/audio.js';
+	import { preload, startOffline } from '../lib/preload.js';
 	import { W, H, C, GAME, DEMO, laneX, loadStage, drawSnow, drawField, drawFx, hitFx, burst, confetti, clearFx } from '../lib/stage.js';
 
 	const MODS = ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock'];
@@ -13,6 +14,7 @@
 
 	let cfg = $state(loadConfig());
 	let scr = $state('attract'); // attract | how | count | game | thanks
+	let ready = false; // no input until everything is loaded
 	let admin = $state(false), scale = $state(1);
 	let n = $state(3), left = $state(0), shownScore = $state(0), best = $state(0), newBest = $state(false);
 	let stats = $state.raw(newStats()), banner = $state.raw({ text: '', sub: '', id: 0 }), tried = $state([false, false, false, false]);
@@ -99,7 +101,7 @@
 
 	function openAdmin() { goAttract(); admin = true; }
 	function onkey(e) {
-		if (admin) return;
+		if (admin || !ready) return;
 		if (e.code === 'PageDown' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); openAdmin(); return; }
 		if (MODS.includes(e.code)) return;
 		e.preventDefault();
@@ -123,7 +125,7 @@
 	// touch or mouse: each lane is a button (for testing on a phone or a touch screen)
 	const touches = new Map();
 	function ontouch(e) {
-		if (admin || e.target.closest('.corner')) return;
+		if (admin || !ready || e.target.closest('.corner')) return;
 		const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / scale, f = scr === 'how' ? DEMO : GAME;
 		const lane = x >= f.x && x < f.x + f.w ? Math.floor((x - f.x) / (f.w / 4)) : -1;
 		if (lane >= 0) touches.set(e.pointerId, lane);
@@ -143,7 +145,9 @@
 		const c = canvas.getContext('2d', { alpha: false });
 		let raf = 0, prev = performance.now();
 		const loop = (p) => { const dt = Math.min(0.05, Math.max(0, (p - prev) / 1000)); prev = p; if (!admin) frame(c, dt); raf = requestAnimationFrame(loop); };
-		audio.load(); loadStage(); document.fonts.load('900 46px Montserrat'); raf = requestAnimationFrame(loop);
+		audio.load();
+		Promise.all([preload(), loadStage()]).then(() => { ready = true; startOffline(() => scr === 'attract' && !admin); });
+		raf = requestAnimationFrame(loop);
 		// QA hook
 		window.__jj = () => ({ scr, now: audio.songTime(), left, stats, notes, best, music: audio.playing() });
 		return () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); clear(); };

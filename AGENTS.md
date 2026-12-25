@@ -24,6 +24,10 @@ SvelteKit 3 + Svelte 5 runes + Tailwind 4 + Vite 8, adapter-static (`ssr=false`,
 - Perfect ±55 ms 100, Good ±130 ms 50, up to x2 at 50 combo. Gold flake x3. Rush meter full = 8 s Jingle Rush, everything x2.
 - Stars: 85 % accuracy = 3, 55 % = 2. "Score to beat" is an admin option, off by default, memory only.
 
+## Loading and offline (web)
+- `src/app.html` holds a splash with a progress bar that shows before any script. `src/lib/preload` loads every picture and font listed by the build, then removes it. New files in `static/` are picked up by themselves.
+- `src/service-worker.js` saves the whole game on the first visit, so the site then works offline. Off in the Windows app and in dev. `static/manifest.webmanifest` lets phones add it to the home screen.
+
 ## Conventions
 - Touch or mouse works too: tapping a lane is the same as pressing its button (`press()` handles both).
 - Keys use `KeyboardEvent.code` (layout independent, works with Arabic layout active). Default D F J K. PageDown/Escape can't be mapped.
